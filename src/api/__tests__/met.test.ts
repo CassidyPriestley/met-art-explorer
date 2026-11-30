@@ -26,12 +26,13 @@ describe('getObject', () => {
 });
 
 describe('searchObjectIds', () => {
-  it('returns matching IDs', async () => {
-    const ids = await searchObjectIds('sunflowers');
-    expect(ids).toEqual([1, 2, 3]);
+  it('returns matching IDs and total number of results', async () => {
+    const results = await searchObjectIds('sunflowers', 0, 20);
+    expect(results.ids).toEqual([1, 2, 3]);
+    expect(results.total).toEqual(3);
   });
 
-  it('sends the query and only asks for works with images', async () => {
+  it('sends the query, paging params, and hasImages', async () => {
     let params: URLSearchParams | undefined;
     server.use(
       http.get(`${BASE_URL}/v1.1/search`, ({ request }) => {
@@ -43,20 +44,22 @@ describe('searchObjectIds', () => {
     await searchObjectIds('sunflowers');
 
     expect(params?.get('q')).toBe('sunflowers');
+    expect(params?.get('offset')).toBe('0');
+    expect(params?.get('limit')).toBe('20');
     expect(params?.get('hasImages')).toBe('true');
   });
 
   it('returns an empty list for zero results (Met sends null)', async () => {
-    const ids = await searchObjectIds('zzznothing');
-    expect(ids).toEqual([]);
+    const results = await searchObjectIds('zzznothing');
+    expect(results.ids).toEqual([]);
   });
 
   it('does not make a request for an empty query', async () => {
     const getSpy = jest.spyOn(metClient, 'get');
 
-    const ids = await searchObjectIds('   ');
+    const results = await searchObjectIds('   ');
 
-    expect(ids).toEqual([]);
+    expect(results).toEqual({ ids: [], total: 0 });
     expect(getSpy).not.toHaveBeenCalled();
     getSpy.mockRestore();
   });
